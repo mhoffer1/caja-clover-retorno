@@ -5,13 +5,28 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <title>Volviendo a la caja</title>
-<p>Volviendo a la caja…</p>
+<p id="mensaje">Volviendo a la caja…</p>
 <noscript><p>Activá JavaScript para volver a la caja.</p></noscript>
 <script>
-  // Clover manda acá el código de autorización. Se reenvía a la caja en esta misma PC (solo funciona desde el navegador de la PC de la caja).
+  // Clover manda acá el código de autorización. Se reenvía a la caja desde la que se pidió conectar: su dirección viaja
+  // dentro de "state" (después del punto). Solo se aceptan la PC de la caja (127.0.0.1:3030) o una dirección *.ts.net (Tailscale).
   const query = new URLSearchParams(location.search);
-  const forward = new URLSearchParams();
-  for (const name of ['code', 'merchant_id', 'state']) if (query.get(name)) forward.set(name, query.get(name));
-  location.replace('http://127.0.0.1:3030/clover/retorno?' + forward);
+  const state = query.get('state') || '';
+  let target = 'http://127.0.0.1:3030';
+  const tail = state.split('.')[1];
+  if (tail) {
+    try {
+      const origin = atob(tail.replace(/-/g, '+').replace(/_/g, '/'));
+      if (origin === 'http://127.0.0.1:3030' || /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.ts\.net$/.test(origin)) target = origin;
+      else target = '';
+    } catch { target = ''; }
+  }
+  if (!target) {
+    document.getElementById('mensaje').textContent = 'La dirección de la caja no es válida. Volvé a conectar desde la caja.';
+  } else {
+    const forward = new URLSearchParams();
+    for (const name of ['code', 'merchant_id', 'state']) if (query.get(name)) forward.set(name, query.get(name));
+    location.replace(target + '/clover/retorno?' + forward);
+  }
 </script>
 </html>
